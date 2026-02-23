@@ -1,6 +1,8 @@
 # Logitech Driving Force Shifter — USB Adapter
 
-The [Logitech Driving Force Shifter](https://www.logitechg.com/en-us/shop/p/driving-force-shifter.941-000119) normally plugs into a Logitech wheel base (G29, G920, etc.) — it can't connect directly to a PC. This adapter makes it a standalone USB HID gamepad using an ESP32-S2 Mini and a DB9 connector. It supports two modes: **shifter** (7 buttons for gear 1–6 + reverse) or **dedicated handbrake** (single axis for rally/drift). No drivers needed — just plug and play.
+The [Logitech Driving Force Shifter](https://www.logitechg.com/en-us/shop/p/driving-force-shifter.941-000119) normally plugs into a Logitech wheel base (G29, G920, etc.) — it can't connect directly to a PC. This adapter makes it a standalone USB HID gamepad using an ESP32-S2 Mini and a DB9 connector. No drivers needed — just plug and play.
+
+Unlike most similar projects, this adapter lets you choose between two modes: use it as a **7-gear H-pattern shifter** (gear 1–6 + reverse), or repurpose it as a **dedicated handbrake** for rally and drift racing. The handbrake mode outputs a single USB axis, which is what games like Assetto Corsa expect — so if you've moved to paddle shifters but still want a physical handbrake, you can give your Logitech shifter a second life instead of letting it collect dust.
 
 I built this because I switched to a Fanatec setup but wanted to keep using my Logitech shifter. There are other projects out there that do similar things, but I wanted to build my own version using the ESP32-S2 Mini since I already had a few lying around. This project includes a guided calibration script with live testing, which should make it easier to get the thresholds right for your specific shifter.
 
@@ -126,7 +128,7 @@ The adapter supports two modes, selected during calibration or by setting `HANDB
 | Shifter (default) | `0` | 7 buttons (gear 1–6 + reverse) | 8 positions sampled |
 | Handbrake | `1` | 1 axis (0% or 100%) | 2 positions sampled (down + neutral) |
 
-**Handbrake mode** turns the shifter into a dedicated handbrake — push the stick down to activate, release to deactivate. Outputs a single USB axis, which is what most sim racing games expect for handbrake input. No gear detection occurs in this mode.
+**Handbrake mode** turns the shifter into a dedicated handbrake — push the stick down to activate, release to deactivate. Outputs a single USB axis (0% or 100%), which is how a real rally/drift handbrake works — it's a fully on/off action, not something you modulate like a brake pedal. This is also what most sim racing games expect for handbrake input. No gear detection occurs in this mode.
 
 Tested and confirmed working in Assetto Corsa (via Content Manager).
 
