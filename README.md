@@ -6,7 +6,22 @@ Unlike most similar projects, this adapter lets you choose between two modes: us
 
 I built this because I switched to a Fanatec setup but wanted to keep using my Logitech shifter. There are other projects out there that do similar things, but I wanted to build my own version using the ESP32-S2 Mini since I already had a few lying around. This project includes a guided calibration script with live testing, which should make it easier to get the thresholds right for your specific shifter.
 
-### Compatible shifters
+## Table of Contents
+
+- [Compatible Shifters](#compatible-shifters)
+- [Hardware](#hardware)
+- [Wiring](#wiring)
+- [Gear Detection](#gear-detection)
+- [Build Requirements](#build-requirements)
+- [Configuration](#configuration)
+  - [Device Modes](#device-modes)
+  - [Guided Calibration](#guided-calibration-recommended)
+  - [Manual Calibration](#manual-calibration-any-os)
+- [Build & Flash](#build--flash)
+- [Serial Output](#serial-output)
+- [License](#license)
+
+## Compatible Shifters
 
 The Driving Force Shifter ships with (or is sold as an accessory for) these wheels:
 
@@ -225,3 +240,9 @@ The adapter outputs calibration data over USB CDC serial at 115200 baud:
 [CAL] X: 1504  Y: 4095  Rev: 0  Gear: 1
 -> 1 X:1504 Y:4095 R:0
 ```
+
+## License
+
+This project is free for personal and non-commercial use. You're welcome to build it, modify it, and share it — just don't sell it as a product (assembled units, kits, or 3D prints). See [LICENSE](LICENSE) for details.
+
+Contributions and bug reports are welcome.
