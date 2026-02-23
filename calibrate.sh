@@ -12,6 +12,17 @@ set -euo pipefail
 BAUD=115200
 SAMPLES=10
 
+# --- timeout helper (macOS ships without GNU timeout) ---
+if command -v timeout &>/dev/null; then
+    TIMEOUT_CMD="timeout"
+elif command -v gtimeout &>/dev/null; then
+    TIMEOUT_CMD="gtimeout"
+else
+    echo "Error: 'timeout' command not found."
+    echo "On macOS, install it with: brew install coreutils"
+    exit 1
+fi
+
 # --- Color helpers ---
 bold() { printf '\033[1m%s\033[0m' "$*"; }
 green() { printf '\033[1;32m%s\033[0m' "$*"; }
@@ -19,14 +30,22 @@ yellow() { printf '\033[1;33m%s\033[0m' "$*"; }
 red() { printf '\033[1;31m%s\033[0m' "$*"; }
 
 # --- Detect serial port ---
-# Linux: /dev/ttyACM*  macOS: /dev/tty.usbmodem*
+# Linux: /dev/ttyACM*  macOS: /dev/cu.usbmodem* (not /dev/tty.* — tty blocks on carrier detect)
 detect_port() {
     local ports=()
-    for p in /dev/ttyACM* /dev/tty.usbmodem*; do
-        [[ -e "$p" ]] && ports+=("$p")
-    done
+    if [[ "$(uname)" == "Darwin" ]]; then
+        for p in /dev/cu.usbmodem*; do
+            [[ -e "$p" ]] && ports+=("$p")
+        done
+    else
+        for p in /dev/ttyACM*; do
+            [[ -e "$p" ]] && ports+=("$p")
+        done
+    fi
     if [[ ${#ports[@]} -eq 0 ]]; then
-        echo "$(red "Error:") No serial device found (/dev/ttyACM* or /dev/tty.usbmodem*)."
+        echo "$(red "Error:") No serial device found."
+        echo "  Linux: expected /dev/ttyACM*"
+        echo "  macOS: expected /dev/cu.usbmodem*"
         echo "Make sure the ESP32-S2 is connected and the firmware is running."
         exit 1
     fi
@@ -59,7 +78,7 @@ fi
 echo -n "Checking connection to adapter... "
 connected=false
 for _ in $(seq 1 10); do
-    line=$(timeout 2 head -n 1 "$PORT" 2>/dev/null) || true
+    line=$($TIMEOUT_CMD 2 head -n 1 "$PORT" 2>/dev/null) || true
     if [[ "$line" =~ \[CAL\] ]]; then
         connected=true
         break
@@ -82,11 +101,11 @@ fi
 read_samples() {
     local count=0
     # Drain any stale data first
-    timeout 0.5 cat "$PORT" > /dev/null 2>&1 || true
+    $TIMEOUT_CMD 0.5 cat "$PORT" > /dev/null 2>&1 || true
 
     while [[ $count -lt $SAMPLES ]]; do
         local line
-        if ! line=$(timeout 5 head -n 1 "$PORT" 2>/dev/null); then
+        if ! line=$($TIMEOUT_CMD 5 head -n 1 "$PORT" 2>/dev/null); then
             echo "$(red "Error:") Timeout reading from $PORT" >&2
             exit 1
         fi
@@ -589,7 +608,7 @@ clear
 draw_monitor "----" "----" "-" "N"
 
 while ! $monitor_stopped && IFS= read -r line; do
-    if [[ "$line" =~ \[CAL\].*X:\ *([0-9]+).*Y:\ *([0-9]+).*Rev:\ *([0-9]+) ]]; then
+    if [[ "$line" =~ \[CAL\].*X:\ *([0-9-]+).*Y:\ *([0-9]+).*Rev:\ *([0-9-]+) ]]; then
         x="${BASH_REMATCH[1]}"
         y="${BASH_REMATCH[2]}"
         rev="${BASH_REMATCH[3]}"

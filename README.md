@@ -135,6 +135,37 @@ Additional protections:
 - Board: `lolin_s2_mini`
 - Framework: Arduino
 
+### macOS Setup
+
+PlatformIO and the required tools can be installed via [Homebrew](https://brew.sh/):
+
+```bash
+brew install platformio          # PlatformIO CLI
+brew install coreutils           # provides 'gtimeout' (needed by calibrate.sh / monitor.sh)
+```
+
+After installing PlatformIO, install the ESP32 platform:
+
+```bash
+pio platform install espressif32
+```
+
+> **Note:** The calibration and monitor scripts auto-detect the serial port as `/dev/cu.usbmodem*` on macOS. If auto-detection picks the wrong port, you can pass it manually: `./calibrate.sh /dev/cu.usbmodemXX`
+
+### Linux Setup
+
+On most Linux distributions, PlatformIO can be installed via pip or your package manager. The `espressif32` platform installs automatically on first build, but you can also install it manually:
+
+```bash
+pio platform install espressif32
+```
+
+Serial ports show up as `/dev/ttyACM*`. You may need to add your user to the `dialout` group for serial access:
+
+```bash
+sudo usermod -a -G dialout $USER   # log out and back in after
+```
+
 ### Dependencies
 
 | Library | Version |
@@ -173,8 +204,9 @@ Tested and confirmed working in Assetto Corsa (via Content Manager).
 The calibration scripts auto-detect the serial port and work on Linux, macOS, and Windows (via [Git Bash](https://git-scm.com/downloads/win) — included with Git for Windows, which most PlatformIO users already have).
 
 ```bash
-./calibrate.sh            # auto-detects serial port
-./calibrate.sh /dev/ttyACM0  # or specify the port
+./calibrate.sh               # auto-detects serial port
+./calibrate.sh /dev/ttyACM0  # Linux: specify port
+./calibrate.sh /dev/cu.usbmodem02  # macOS: specify port
 ```
 
 The script first asks which mode you want (shifter or handbrake), then walks you through the relevant positions. In handbrake mode, only 2 positions are sampled (down + neutral). In shifter mode, all 8 gear positions are sampled. It then offers a live test mode, shows a diff of old vs new values, and can write them directly into `config.h` for you.
@@ -184,8 +216,9 @@ The script first asks which mode you want (shifter or handbrake), then walks you
 **Live monitor (standalone):**
 
 ```bash
-./monitor.sh              # auto-detects serial port
-./monitor.sh /dev/ttyACM0 # or specify the port
+./monitor.sh               # auto-detects serial port
+./monitor.sh /dev/ttyACM0  # Linux: specify port
+./monitor.sh /dev/cu.usbmodem02  # macOS: specify port
 ```
 
 Displays the same real-time H-pattern gate but uses the thresholds already in `config.h`. Useful for verifying after flashing.
