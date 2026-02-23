@@ -13,6 +13,17 @@ set -euo pipefail
 BAUD=115200
 CONFIG_FILE="$(dirname "$0")/src/config.h"
 
+# --- timeout helper (macOS ships without GNU timeout) ---
+if command -v timeout &>/dev/null; then
+    TIMEOUT_CMD="timeout"
+elif command -v gtimeout &>/dev/null; then
+    TIMEOUT_CMD="gtimeout"
+else
+    echo "Error: 'timeout' command not found."
+    echo "On macOS, install it with: brew install coreutils"
+    exit 1
+fi
+
 # --- Color helpers ---
 bold() { printf '\033[1m%s\033[0m' "$*"; }
 green() { printf '\033[1;32m%s\033[0m' "$*"; }
@@ -43,14 +54,22 @@ Y_HIGH=$(read_define Y_HIGH)
 HANDBRAKE_MODE=$(read_define HANDBRAKE_MODE)
 
 # --- Detect serial port ---
-# Linux: /dev/ttyACM*  macOS: /dev/tty.usbmodem*
+# Linux: /dev/ttyACM*  macOS: /dev/cu.usbmodem* (not /dev/tty.* — tty blocks on carrier detect)
 detect_port() {
     local ports=()
-    for p in /dev/ttyACM* /dev/tty.usbmodem*; do
-        [[ -e "$p" ]] && ports+=("$p")
-    done
+    if [[ "$(uname)" == "Darwin" ]]; then
+        for p in /dev/cu.usbmodem*; do
+            [[ -e "$p" ]] && ports+=("$p")
+        done
+    else
+        for p in /dev/ttyACM*; do
+            [[ -e "$p" ]] && ports+=("$p")
+        done
+    fi
     if [[ ${#ports[@]} -eq 0 ]]; then
-        echo "$(red "Error:") No serial device found (/dev/ttyACM* or /dev/tty.usbmodem*)."
+        echo "$(red "Error:") No serial device found."
+        echo "  Linux: expected /dev/ttyACM*"
+        echo "  macOS: expected /dev/cu.usbmodem*"
         echo "Make sure the ESP32-S2 is connected and the firmware is running."
         exit 1
     fi
@@ -83,7 +102,7 @@ fi
 echo -n "Checking connection to adapter... "
 connected=false
 for _ in $(seq 1 10); do
-    line=$(timeout 2 head -n 1 "$PORT" 2>/dev/null) || true
+    line=$($TIMEOUT_CMD 2 head -n 1 "$PORT" 2>/dev/null) || true
     if [[ "$line" =~ \[CAL\] ]]; then
         connected=true
         break
@@ -218,7 +237,7 @@ draw_display "----" "----" "-" "N"
 
 # Read serial and update display
 while IFS= read -r line; do
-    if [[ "$line" =~ \[CAL\].*X:\ *([0-9]+).*Y:\ *([0-9]+).*Rev:\ *([0-9]+).*Gear:\ *([A-Z0-9]+) ]]; then
+    if [[ "$line" =~ \[CAL\].*X:\ *([0-9-]+).*Y:\ *([0-9]+).*Rev:\ *([0-9-]+).*Gear:\ *([A-Z0-9]+) ]]; then
         x="${BASH_REMATCH[1]}"
         y="${BASH_REMATCH[2]}"
         rev="${BASH_REMATCH[3]}"
