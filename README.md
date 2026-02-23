@@ -1,5 +1,7 @@
 # Logitech Driving Force Shifter — USB Adapter
 
+![Adapter inside 3D-printed enclosure](images/adapter.jpeg)
+
 The [Logitech Driving Force Shifter](https://www.logitechg.com/en-us/shop/p/driving-force-shifter.941-000119) normally plugs into a Logitech wheel base (G29, G920, etc.) — it can't connect directly to a PC. This adapter makes it a standalone USB HID gamepad using an ESP32-S2 Mini and a DB9 connector. No drivers needed — just plug and play.
 
 Unlike most similar projects, this adapter lets you choose between two modes: use it as a **7-gear H-pattern shifter** (gear 1–6 + reverse), or repurpose it as a **dedicated handbrake** for rally and drift racing. The handbrake mode outputs a single USB axis, which is what games like Assetto Corsa expect — so if you've moved to paddle shifters but still want a physical handbrake, you can give your Logitech shifter a second life instead of letting it collect dust.
