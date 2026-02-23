@@ -1,6 +1,6 @@
 # Logitech Driving Force Shifter — USB Adapter
 
-The [Logitech Driving Force Shifter](https://www.logitechg.com/en-us/shop/p/driving-force-shifter.941-000119) normally plugs into a Logitech wheel base (G29, G920, etc.) — it can't connect directly to a PC. This adapter makes it a standalone USB HID gamepad with 7 buttons (gear 1–6 + reverse) using an ESP32-S2 Mini and a DB9 connector. No drivers needed — just plug and play.
+The [Logitech Driving Force Shifter](https://www.logitechg.com/en-us/shop/p/driving-force-shifter.941-000119) normally plugs into a Logitech wheel base (G29, G920, etc.) — it can't connect directly to a PC. This adapter makes it a standalone USB HID gamepad using an ESP32-S2 Mini and a DB9 connector. It supports two modes: **shifter** (7 buttons for gear 1–6 + reverse) or **dedicated handbrake** (single axis for rally/drift). No drivers needed — just plug and play.
 
 I built this because I switched to a Fanatec setup but wanted to keep using my Logitech shifter. There are other projects out there that do similar things, but I wanted to build my own version using the ESP32-S2 Mini since I already had a few lying around. This project includes a guided calibration script with live testing, which should make it easier to get the thresholds right for your specific shifter.
 
@@ -90,7 +90,6 @@ Reverse is detected when the reverse button is pressed (active HIGH) **and** the
 Additional protections:
 
 - **Debounce** (50 ms) — gear must be stable before registering, preventing ghost shifts
-- **Same-row lateral shift protection** — the stick must pass through neutral before shifting between gears in the same row (e.g. 1→3→5 or 2→4→6), preventing false triggers when leaning the stick sideways
 - **Neutral zone** — a defined rest position box where the stick springs back to, preventing false triggers from hand weight on the stick
 
 ## Build Requirements
@@ -116,17 +115,33 @@ All user-configurable values are in [`src/config.h`](src/config.h):
 - **Gear detection thresholds** (`X_LOW`, `X_HIGH`, `Y_LOW`, `Y_HIGH`) — adjust to match your shifter
 - **Neutral zone** — the spring-back rest position boundaries
 - **Debounce** — increase if you get ghost shifts, decrease if shifts feel laggy
+- **Device mode** (`HANDBRAKE_MODE`) — see [Device Modes](#device-modes) below
 
-Both scripts auto-detect the serial port and work on Linux and macOS. To calibrate, you can either use the guided script or do it manually:
+### Device Modes
 
-**Guided calibration (recommended):**
+The adapter supports two modes, selected during calibration or by setting `HANDBRAKE_MODE` in `config.h`:
+
+| Mode | `HANDBRAKE_MODE` | Output | Calibration |
+|------|-----------------|--------|-------------|
+| Shifter (default) | `0` | 7 buttons (gear 1–6 + reverse) | 8 positions sampled |
+| Handbrake | `1` | 1 axis (0% or 100%) | 2 positions sampled (down + neutral) |
+
+**Handbrake mode** turns the shifter into a dedicated handbrake — push the stick down to activate, release to deactivate. Outputs a single USB axis, which is what most sim racing games expect for handbrake input. No gear detection occurs in this mode.
+
+Tested and confirmed working in Assetto Corsa (via Content Manager).
+
+### Guided calibration (recommended)
+
+The calibration scripts auto-detect the serial port and work on Linux, macOS, and Windows (via [Git Bash](https://git-scm.com/downloads/win) — included with Git for Windows, which most PlatformIO users already have).
 
 ```bash
 ./calibrate.sh            # auto-detects serial port
 ./calibrate.sh /dev/ttyACM0  # or specify the port
 ```
 
-The script walks you through each gear position, samples ADC values, and calculates recommended thresholds. It then offers a live test mode — a real-time ASCII H-pattern gate where you can verify the results. Finally, it shows a diff of old vs new values and can write them directly into `config.h` for you.
+The script first asks which mode you want (shifter or handbrake), then walks you through the relevant positions. In handbrake mode, only 2 positions are sampled (down + neutral). In shifter mode, all 8 gear positions are sampled. It then offers a live test mode, shows a diff of old vs new values, and can write them directly into `config.h` for you.
+
+> **Tip:** When sampling each gear position, don't just hold the stick still — also rest your hand on it and make small natural movements like you would during driving. This gives the calibration a realistic range and prevents false triggers from hand weight when racing.
 
 **Live monitor (standalone):**
 
@@ -137,9 +152,49 @@ The script walks you through each gear position, samples ADC values, and calcula
 
 Displays the same real-time H-pattern gate but uses the thresholds already in `config.h`. Useful for verifying after flashing.
 
-**Manual calibration:**
+### Manual calibration (any OS)
 
-Flash the firmware and open the serial monitor (`pio device monitor`). Move the stick to each gear position and note the X/Y values from the `[CAL]` output, then update the thresholds in `config.h`.
+If you don't have bash available, you can calibrate manually using the serial monitor — this works on any OS:
+
+1. Flash the default firmware and open the serial monitor:
+   ```bash
+   pio run -t upload
+   pio device monitor
+   ```
+
+2. You'll see `[CAL]` lines updating every 500 ms:
+   ```
+   [CAL] X: 3102  Y: 3804  Rev: 0  Gear: N
+   ```
+
+3. **For shifter mode** — move the stick to each position and note the X/Y values:
+
+   | Position | What to note |
+   |----------|-------------|
+   | Gear 1 (top-left) | X and Y values |
+   | Gear 2 (bottom-left) | X and Y values |
+   | Gear 3 (top-center) | X and Y values |
+   | Gear 4 (bottom-center) | X and Y values |
+   | Gear 5 (top-right) | X and Y values |
+   | Gear 6 (bottom-right) | X and Y values |
+   | Reverse (push down + bottom-right) | X and Y values |
+   | Neutral (release stick) | X and Y values |
+
+   Then set thresholds in `config.h`:
+   - `X_LOW` = midpoint between the highest X in the left column and the lowest X in the center column
+   - `X_HIGH` = midpoint between the highest X in the center column and the lowest X in the right column
+   - `Y_LOW` = midpoint between the highest Y in the down row and the lowest Y in neutral
+   - `Y_HIGH` = midpoint between the highest Y in neutral and the lowest Y in the up row
+   - `NEUTRAL_X_MIN/MAX` and `NEUTRAL_Y_MIN/MAX` = the neutral position ranges ± 100 margin
+
+4. **For handbrake mode** — only two positions matter:
+
+   | Position | What to note |
+   |----------|-------------|
+   | Down (push stick down) | Y value |
+   | Neutral (release stick) | Y value |
+
+   Set `Y_LOW` to the midpoint between the down Y and the neutral Y. Set `HANDBRAKE_MODE` to `1`. The other thresholds don't matter but can be left at their defaults.
 
 ## Build & Flash
 

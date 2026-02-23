@@ -27,20 +27,33 @@
 //         └──────────┴──────────────────────┴──────────────┘
 //           LEFT              CENTER              RIGHT
 
-#define X_LOW   2400   // At or below = left column (gear 1/2)
-#define X_HIGH  3950   // At or above = right column (gear 5/6/R)
-#define Y_LOW   2000   // At or below = down position (even gears)
-#define Y_HIGH  4090   // At or above = up position (odd gears)
+#define X_LOW  2391
+#define X_HIGH  4095
+#define Y_LOW  2305
+#define Y_HIGH  4048
 
 // --- Neutral rest zone ---
 // The spring-back position when the stick is released. Readings inside this
 // box are always reported as neutral, preventing false triggers at rest.
-#define NEUTRAL_X_MIN  2700
-#define NEUTRAL_X_MAX  3700
-#define NEUTRAL_Y_MIN  3300
-#define NEUTRAL_Y_MAX  4090
+#define NEUTRAL_X_MIN  2888
+#define NEUTRAL_X_MAX  3474
+#define NEUTRAL_Y_MIN  3584
+#define NEUTRAL_Y_MAX  3998
 
 // --- Debounce ---
 // Gear must be stable for this many milliseconds before registering.
 // Increase if you get ghost shifts, decrease if shifts feel laggy.
 #define DEBOUNCE_MS  50
+
+// --- Lateral shift protection ---
+// When settled in a gear for longer than this, block same-row lateral
+// shifts (e.g. 3→5 from hand weight). Quick shifts (under this time)
+// are allowed through. Set to 0 to disable.
+#define LATERAL_SHIFT_MS  200
+
+// --- [EXPERIMENTAL] Device mode ---
+// 0 = Shifter (default): H-pattern with 6 gears + reverse (7 buttons)
+// 1 = Handbrake: dedicated handbrake only — push stick down (gear 4
+//     position) to activate, release to deactivate. Single button output,
+//     no gear detection. Useful for drifting/rally with paddle shifters.
+#define HANDBRAKE_MODE  0

@@ -40,10 +40,7 @@ X_LOW=$(read_define X_LOW)
 X_HIGH=$(read_define X_HIGH)
 Y_LOW=$(read_define Y_LOW)
 Y_HIGH=$(read_define Y_HIGH)
-NEUTRAL_X_MIN=$(read_define NEUTRAL_X_MIN)
-NEUTRAL_X_MAX=$(read_define NEUTRAL_X_MAX)
-NEUTRAL_Y_MIN=$(read_define NEUTRAL_Y_MIN)
-NEUTRAL_Y_MAX=$(read_define NEUTRAL_Y_MAX)
+HANDBRAKE_MODE=$(read_define HANDBRAKE_MODE)
 
 # --- Detect serial port ---
 # Linux: /dev/ttyACM*  macOS: /dev/tty.usbmodem*
@@ -103,78 +100,6 @@ else
     exit 1
 fi
 
-# --- Gear detection (mirrors firmware detectGear()) ---
-# Includes same-row lateral shift protection (must pass through neutral
-# before shifting e.g. 1→3→5 or 2→4→6).
-current_gear="N"
-passed_through_neutral=true
-
-detect_gear() {
-    local x=$1 y=$2 rev=$3
-
-    # When reverse button is pressed, only allow reverse or neutral
-    if (( rev == 1 )); then
-        if (( x >= X_HIGH && y <= Y_LOW )); then echo "R"; else echo "N"; fi
-        return
-    fi
-
-    # Check neutral rest zone first
-    if (( x >= NEUTRAL_X_MIN && x <= NEUTRAL_X_MAX &&
-          y >= NEUTRAL_Y_MIN && y <= NEUTRAL_Y_MAX )); then
-        echo "N"; return
-    fi
-
-    local up=0 down=0
-    (( y >= Y_HIGH )) && up=1
-    (( y <= Y_LOW )) && down=1
-
-    # Dead zone between Y_LOW and Y_HIGH
-    if (( !up && !down )); then echo "N"; return; fi
-
-    if (( up )); then
-        if (( x <= X_LOW )); then echo "1"; return; fi
-        if (( x >= X_HIGH )); then echo "5"; return; fi
-        echo "3"; return
-    fi
-
-    if (( down )); then
-        if (( x <= X_LOW )); then echo "2"; return; fi
-        if (( x >= X_HIGH )); then echo "6"; return; fi
-        echo "4"; return
-    fi
-
-    echo "N"
-}
-
-detect_gear_with_protection() {
-    local raw_gear
-    raw_gear=$(detect_gear "$1" "$2" "$3")
-
-    if [[ "$raw_gear" == "N" ]]; then
-        passed_through_neutral=true
-    fi
-
-    if [[ "$raw_gear" != "$current_gear" && "$raw_gear" != "N" && "$current_gear" != "N" ]] && ! $passed_through_neutral; then
-        if [[ "$raw_gear" != "R" ]]; then
-            local raw_num cur_num
-            raw_num=$raw_gear
-            cur_num=$current_gear
-            if [[ "$cur_num" =~ ^[0-9]+$ && "$raw_num" =~ ^[0-9]+$ ]]; then
-                if (( raw_num % 2 == cur_num % 2 )); then
-                    raw_gear="$current_gear"
-                fi
-            fi
-        fi
-    fi
-
-    if [[ "$raw_gear" != "$current_gear" ]]; then
-        current_gear="$raw_gear"
-        [[ "$current_gear" != "N" ]] && passed_through_neutral=false
-    fi
-
-    echo "$current_gear"
-}
-
 # --- Rendering ---
 BOLD='\033[1m'
 GREEN='\033[1;32m'
@@ -206,6 +131,29 @@ draw_display() {
 
     # Cursor home — redraws in place without flicker
     printf '\033[H'
+
+    if (( HANDBRAKE_MODE )); then
+        printf "${BOLD}Driving Force Shifter — Live Monitor (HANDBRAKE)${RESET}    Y: %-4s\n" "$y"
+        printf "\n"
+        if [[ "$gear" == "HB" ]]; then
+            printf "    ┌───────────────────────┐\n"
+            printf "    │                       │\n"
+            printf "    │   ${GREEN}${BOLD}[ HANDBRAKE ON ]${RESET}    │\n"
+            printf "    │                       │\n"
+            printf "    └───────────────────────┘\n"
+        else
+            printf "    ┌───────────────────────┐\n"
+            printf "    │                       │\n"
+            printf "    │     handbrake off     │\n"
+            printf "    │                       │\n"
+            printf "    └───────────────────────┘\n"
+        fi
+        printf "\n"
+        printf "    Push stick down to activate\n"
+        printf "    Y_LOW threshold: %s\n" "$Y_LOW"
+        printf "    Press Ctrl+C to quit\n"
+        return
+    fi
 
     # Header
     printf "${BOLD}Driving Force Shifter — Live Monitor${RESET}          X: %-4s  Y: %-4s  Rev: %s\n" "$x" "$y" "$rev"
@@ -270,11 +218,11 @@ draw_display "----" "----" "-" "N"
 
 # Read serial and update display
 while IFS= read -r line; do
-    if [[ "$line" =~ \[CAL\].*X:\ *([0-9]+).*Y:\ *([0-9]+).*Rev:\ *([0-9]+) ]]; then
+    if [[ "$line" =~ \[CAL\].*X:\ *([0-9]+).*Y:\ *([0-9]+).*Rev:\ *([0-9]+).*Gear:\ *([A-Z0-9]+) ]]; then
         x="${BASH_REMATCH[1]}"
         y="${BASH_REMATCH[2]}"
         rev="${BASH_REMATCH[3]}"
-        gear=$(detect_gear_with_protection "$x" "$y" "$rev")
+        gear="${BASH_REMATCH[4]}"
         draw_display "$x" "$y" "$rev" "$gear"
     fi
 done < "$PORT"

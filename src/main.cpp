@@ -2,7 +2,15 @@
 #include <Joystick_ESP32S2.h>
 #include "config.h"
 
-// --- Gear button mapping (0-indexed) ---
+// --- Button/axis mapping ---
+#if HANDBRAKE_MODE
+// Handbrake mode: single axis (X), no buttons
+static const int NUM_BUTTONS = 0;
+Joystick_ joystick(JOYSTICK_DEFAULT_REPORT_ID, JOYSTICK_TYPE_GAMEPAD,
+                   NUM_BUTTONS, 0, true, false, false, false, false, false,
+                   false, false, false, false, false);
+#else
+// Shifter mode: 7 buttons (gears 1-6 + reverse), no axes
 static const int BUTTON_GEAR_1 = 0;
 static const int BUTTON_GEAR_2 = 1;
 static const int BUTTON_GEAR_3 = 2;
@@ -10,20 +18,54 @@ static const int BUTTON_GEAR_4 = 3;
 static const int BUTTON_GEAR_5 = 4;
 static const int BUTTON_GEAR_6 = 5;
 static const int BUTTON_REVERSE = 6;
-
 static const int NUM_BUTTONS = 7;
-static const int LOOP_DELAY_MS = 10;
-static const int CALIBRATION_PRINT_INTERVAL = 500;
-
 Joystick_ joystick(JOYSTICK_DEFAULT_REPORT_ID, JOYSTICK_TYPE_GAMEPAD,
                    NUM_BUTTONS, 0, false, false, false, false, false, false,
                    false, false, false, false, false);
+#endif
+
+static const int LOOP_DELAY_MS = 10;
+static const int CALIBRATION_PRINT_INTERVAL = 500;
 
 int currentGear = -1;       // Currently reported gear
 int candidateGear = -1;     // Gear being debounced
 unsigned long candidateTime = 0;
+unsigned long gearEnteredTime = 0; // When currentGear was set (for lateral shift protection)
 unsigned long lastCalibrationPrint = 0;
-bool passedThroughNeutral = true;  // Must visit neutral before same-row lateral shifts
+
+#if HANDBRAKE_MODE
+
+void setup() {
+    Serial.begin(115200);
+    analogReadResolution(12);
+    joystick.setXAxisRange(0, 1023);
+    joystick.begin(false);
+    joystick.setXAxis(0);
+    joystick.sendState();
+    Serial.println("Driving Force Shifter USB Adapter initialized (HANDBRAKE MODE)");
+}
+
+void loop() {
+    int yValue = analogRead(PIN_Y_AXIS);
+    unsigned long now = millis();
+
+    bool active = yValue <= Y_LOW;
+    int axisValue = active ? 1023 : 0;
+
+    joystick.setXAxis(axisValue);
+    joystick.sendState();
+
+    // Calibration output
+    if (now - lastCalibrationPrint >= CALIBRATION_PRINT_INTERVAL) {
+        lastCalibrationPrint = now;
+        Serial.printf("[CAL] X: ----  Y: %4d  Rev: -  Gear: %s\n",
+                       yValue, active ? "HB" : "N");
+    }
+
+    delay(LOOP_DELAY_MS);
+}
+
+#else
 
 int detectGear(int x, int y, bool reversePressed) {
     // When reverse button is pressed, only allow reverse or neutral.
@@ -81,22 +123,17 @@ void loop() {
     int gear = detectGear(xValue, yValue, reversePressed);
     unsigned long now = millis();
 
-    // Track neutral visits for same-row lateral shift protection
-    if (gear == -1) {
-        passedThroughNeutral = true;
+    // Lateral shift protection: block same-row shifts (e.g. 3→5) when
+    // settled in a gear, but allow them during quick transitions.
+    if (LATERAL_SHIFT_MS > 0 &&
+        gear != currentGear && gear >= 0 && currentGear >= 0 &&
+        gear != BUTTON_REVERSE && currentGear != BUTTON_REVERSE &&
+        (gear % 2) == (currentGear % 2) &&
+        (now - gearEnteredTime) >= LATERAL_SHIFT_MS) {
+        gear = currentGear;  // Block — settled too long, likely hand weight
     }
 
-    // Block same-row lateral shifts (e.g. 3->5, 1->3, 4->6) unless
-    // the stick passed through neutral first. This prevents false triggers
-    // when leaning the stick sideways while in gear.
-    if (gear != currentGear && gear >= 0 && currentGear >= 0 && !passedThroughNeutral) {
-        bool sameRow = (gear % 2) == (currentGear % 2) && gear != BUTTON_REVERSE;
-        if (sameRow) {
-            gear = currentGear;  // Stay in current gear
-        }
-    }
-
-    // Calibration output (after lateral shift protection so it shows effective gear)
+    // Calibration output
     if (now - lastCalibrationPrint >= CALIBRATION_PRINT_INTERVAL) {
         lastCalibrationPrint = now;
         const char* gearNames[] = {"1", "2", "3", "4", "5", "6", "R"};
@@ -122,7 +159,7 @@ void loop() {
 
             joystick.sendState();
             currentGear = gear;
-            passedThroughNeutral = false;
+            gearEnteredTime = now;
 
             const char* gn[] = {"1", "2", "3", "4", "5", "6", "R"};
             Serial.printf("-> %s X:%d Y:%d R:%d\n",
@@ -134,3 +171,5 @@ void loop() {
 
     delay(LOOP_DELAY_MS);
 }
+
+#endif
