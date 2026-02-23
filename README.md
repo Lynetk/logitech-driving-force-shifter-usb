@@ -10,6 +10,7 @@ I built this because I switched to a Fanatec setup but wanted to keep using my L
 
 - [Compatible Shifters](#compatible-shifters)
 - [Hardware](#hardware)
+- [Assembly](#assembly)
 - [Wiring](#wiring)
 - [Gear Detection](#gear-detection)
 - [Build Requirements](#build-requirements)
@@ -37,6 +38,22 @@ The Driving Force Shifter ships with (or is sold as an accessory for) these whee
 | Board | [LOLIN ESP32-S2 Mini](https://www.amazon.de/-/en/XTVTX-Development-Compatible-MicroPython-CircuitPython/dp/B0CJHWD986/) ([official page](https://www.wemos.cc/en/latest/s2/s2_mini.html)) |
 | Shifter | [Logitech Driving Force Shifter](https://www.logitechg.com/en-us/shop/p/driving-force-shifter.941-000119) |
 | Connector | [DB9 male+female pack](https://www.amazon.de/dp/B0G6KQQPBL) (solder side) |
+| Enclosure | [3D-printed case](https://makerworld.com/en/models/2438711-logitech-driving-force-shifter-usb) (bottom + top) |
+| Wire | AWG28 or similar thin wire |
+| Misc | Hot glue, 2x short M3 screws |
+
+## Assembly
+
+> **Tip:** Flash the firmware onto the ESP32 before assembling — the 0 and RST buttons are hard to reach once it's mounted inside the case.
+
+The enclosure consists of two 3D-printed parts: a bottom piece (holds the ESP32 and DB9 connector) and a top lid.
+
+1. **Solder wires to the ESP32** — use thin wire (AWG28 works well) and leave extra length hanging from each pin. See [Wiring](#wiring) for which pins to connect.
+2. **Mount the ESP32** — secure the board inside the bottom piece with a small amount of hot glue.
+3. **Route wires** — feed the wires out through the opening for the DB9 connector.
+4. **Solder the DB9 connector** — trim the wires as short as possible while still leaving enough to solder comfortably onto the DB9 pins.
+5. **Mount the DB9 connector** — insert it into the bottom piece and screw it in directly with short M3 screws (they tap into the plastic).
+6. **Close it up** — snap or screw the top lid onto the bottom piece.
 
 ## Wiring
 
