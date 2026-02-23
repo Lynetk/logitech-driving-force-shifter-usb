@@ -39,6 +39,8 @@ Pin 1, 5, 6 not used. Both pin 3 and 8 must be connected to 5V.
 
 Handbrake mode: push stick down = axis 100%, release = 0%. Tested in Assetto Corsa (via Content Manager).
 
+Each mode gets a different USB PID (shifter = `0x80C3`, handbrake = `0x80C4`) via `set_usb_pid.py` pre-build script. This prevents Windows from caching the wrong HID descriptor when switching modes. The PID is set automatically based on `HANDBRAKE_MODE` in `config.h` — no manual steps needed.
+
 ## Current Status — Working (2025-02-23)
 
 - Both modes tested and working
@@ -57,13 +59,14 @@ Handbrake mode: push stick down = axis 100%, release = 0%. Tested in Assetto Cor
 - `src/main.cpp` — firmware with compile-time `#if HANDBRAKE_MODE` split
 - `calibrate.sh` — guided calibration (mode selection → sampling → live test → apply → flash)
 - `monitor.sh` — standalone live monitor using thresholds from config.h
-- `variants/lolin_s2_mini_custom/pins_arduino.h` — custom USB PID/name
-- `platformio.ini` — uses `board_build.variants_dir` for custom variant
+- `variants/lolin_s2_mini_custom/pins_arduino.h` — custom USB VID/name, default PID (`#ifndef` guard)
+- `set_usb_pid.py` — PlatformIO pre-build script, sets USB PID based on HANDBRAKE_MODE
+- `platformio.ini` — uses `board_build.variants_dir` for custom variant + `extra_scripts` for PID
 
 ## Key Design Decisions
 
 - **Compile-time mode selection** (`#if HANDBRAKE_MODE`) — keeps firmware small, no runtime overhead
-- **Custom board variant** — only way to change USB PID on ESP32-S2; `-D` build flags are overridden by `pins_arduino.h`
+- **Custom board variant** — only way to change USB PID on ESP32-S2; `-D` build flags are overridden by `pins_arduino.h` (uses `#ifndef` guard so pre-build script can override PID per mode)
 - **Axis output for handbrake** — games like Assetto Corsa only accept axis input for handbrake, not buttons
 - **Neutral zone clamping** — calibrate.sh ensures neutral zone stays 50 ADC units away from gear thresholds to prevent hand weight from triggering gears
 - **Lateral shift protection** — blocks same-row gear changes (e.g. 3→5) when settled for >200ms, prevents hand weight drift

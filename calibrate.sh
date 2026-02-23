@@ -66,13 +66,13 @@ for _ in $(seq 1 10); do
     fi
 done
 if $connected; then
-    echo "$(green "OK") — receiving [CAL] data"
+    echo "$(green "OK") -- receiving [CAL] data"
 else
     echo "$(red "FAILED")"
     echo ""
     echo "No [CAL] data received from $PORT."
     echo "Make sure the Driving Force Shifter firmware is flashed and running."
-    echo "Try: pio device monitor  — do you see [CAL] lines?"
+    echo "Try: pio device monitor  -- do you see [CAL] lines?"
     exit 1
 fi
 
@@ -136,7 +136,7 @@ sample_position() {
 
     local xmin xmax ymin ymax
     eval "xmin=\$${prefix}_X_MIN; xmax=\$${prefix}_X_MAX; ymin=\$${prefix}_Y_MIN; ymax=\$${prefix}_Y_MAX"
-    echo "  $(green "Done:") X: $xmin–$xmax  Y: $ymin–$ymax"
+    echo "  $(green "Done:") X: $xmin-$xmax  Y: $ymin-$ymax"
 }
 
 midpoint() {
@@ -155,21 +155,21 @@ echo "Make sure the serial monitor is NOT open in another terminal."
 echo ""
 
 # =============================================================================
-# Device mode (asked first — determines which positions to sample)
+# Device mode (asked first -- determines which positions to sample)
 # =============================================================================
 
 echo "$(bold "Device mode:")"
-echo "  $(bold "S") = Shifter — H-pattern with 6 gears + reverse (default)"
-echo "  $(bold "H") = Handbrake — dedicated handbrake only (push down = on, release = off)"
+echo "  $(bold "S") = Shifter -- H-pattern with 6 gears + reverse (default)"
+echo "  $(bold "H") = Handbrake -- dedicated handbrake only (push down = on, release = off)"
 echo ""
 echo -n "$(bold "Choose mode") [S/h] "
 read -r mode_answer
 if [[ "$mode_answer" =~ ^[Hh]$ ]]; then
     HANDBRAKE_MODE=1
-    echo "  $(green "Handbrake mode") — only 2 positions to sample"
+    echo "  $(green "Handbrake mode") -- only 2 positions to sample"
 else
     HANDBRAKE_MODE=0
-    echo "  $(green "Shifter mode") — 8 positions to sample"
+    echo "  $(green "Shifter mode") -- 8 positions to sample"
 fi
 
 echo ""
@@ -206,8 +206,8 @@ if (( HANDBRAKE_MODE )); then
     echo ""
     printf "%-12s  %-16s\n" "Position" "Y range"
     printf "%-12s  %-16s\n" "--------" "-------"
-    printf "%-12s  %-16s\n" "Down" "$DOWN_Y_MIN–$DOWN_Y_MAX"
-    printf "%-12s  %-16s\n" "Neutral" "$NEU_Y_MIN–$NEU_Y_MAX"
+    printf "%-12s  %-16s\n" "Down" "$DOWN_Y_MIN-$DOWN_Y_MAX"
+    printf "%-12s  %-16s\n" "Neutral" "$NEU_Y_MIN-$NEU_Y_MAX"
     echo ""
     echo "$(bold "Calculated threshold:")"
     echo "  Y_LOW = $Y_LOW  (down max: $DOWN_Y_MAX, neutral min: $NEU_Y_MIN)"
@@ -272,7 +272,7 @@ else
     (( NEU_Y_MIN_TH < 0 )) && NEU_Y_MIN_TH=0
     (( NEU_Y_MAX_TH > 4095 )) && NEU_Y_MAX_TH=4095
 
-    # Clamp neutral zone to stay well within gear boundaries — prevents
+    # Clamp neutral zone to stay well within gear boundaries -- prevents
     # the neutral box from swallowing adjacent gear positions, and
     # leaves a dead zone buffer for hand weight on the stick
     NEUTRAL_GAP=50
@@ -289,23 +289,23 @@ else
 
     printf "%-12s  %-16s  %-16s\n" "Position" "X range" "Y range"
     printf "%-12s  %-16s  %-16s\n" "--------" "-------" "-------"
-    printf "%-12s  %-16s  %-16s\n" "Gear 1" "$G1_X_MIN–$G1_X_MAX" "$G1_Y_MIN–$G1_Y_MAX"
-    printf "%-12s  %-16s  %-16s\n" "Gear 2" "$G2_X_MIN–$G2_X_MAX" "$G2_Y_MIN–$G2_Y_MAX"
-    printf "%-12s  %-16s  %-16s\n" "Gear 3" "$G3_X_MIN–$G3_X_MAX" "$G3_Y_MIN–$G3_Y_MAX"
-    printf "%-12s  %-16s  %-16s\n" "Gear 4" "$G4_X_MIN–$G4_X_MAX" "$G4_Y_MIN–$G4_Y_MAX"
-    printf "%-12s  %-16s  %-16s\n" "Gear 5" "$G5_X_MIN–$G5_X_MAX" "$G5_Y_MIN–$G5_Y_MAX"
-    printf "%-12s  %-16s  %-16s\n" "Gear 6" "$G6_X_MIN–$G6_X_MAX" "$G6_Y_MIN–$G6_Y_MAX"
-    printf "%-12s  %-16s  %-16s\n" "Reverse" "$REV_X_MIN–$REV_X_MAX" "$REV_Y_MIN–$REV_Y_MAX"
-    printf "%-12s  %-16s  %-16s\n" "Neutral" "$NEU_X_MIN–$NEU_X_MAX" "$NEU_Y_MIN–$NEU_Y_MAX"
+    printf "%-12s  %-16s  %-16s\n" "Gear 1" "$G1_X_MIN-$G1_X_MAX" "$G1_Y_MIN-$G1_Y_MAX"
+    printf "%-12s  %-16s  %-16s\n" "Gear 2" "$G2_X_MIN-$G2_X_MAX" "$G2_Y_MIN-$G2_Y_MAX"
+    printf "%-12s  %-16s  %-16s\n" "Gear 3" "$G3_X_MIN-$G3_X_MAX" "$G3_Y_MIN-$G3_Y_MAX"
+    printf "%-12s  %-16s  %-16s\n" "Gear 4" "$G4_X_MIN-$G4_X_MAX" "$G4_Y_MIN-$G4_Y_MAX"
+    printf "%-12s  %-16s  %-16s\n" "Gear 5" "$G5_X_MIN-$G5_X_MAX" "$G5_Y_MIN-$G5_Y_MAX"
+    printf "%-12s  %-16s  %-16s\n" "Gear 6" "$G6_X_MIN-$G6_X_MAX" "$G6_Y_MIN-$G6_Y_MAX"
+    printf "%-12s  %-16s  %-16s\n" "Reverse" "$REV_X_MIN-$REV_X_MAX" "$REV_Y_MIN-$REV_Y_MAX"
+    printf "%-12s  %-16s  %-16s\n" "Neutral" "$NEU_X_MIN-$NEU_X_MAX" "$NEU_Y_MIN-$NEU_Y_MAX"
 
     echo ""
     echo "$(bold "Calculated thresholds:")"
-    echo "  X_LOW  = $X_LOW  (left/center boundary — left max: $left_x_max, center min: $center_x_min)"
-    echo "  X_HIGH = $X_HIGH  (center/right boundary — center max: $center_x_max, right min: $right_x_min)"
-    echo "  Y_LOW  = $Y_LOW  (down/neutral boundary — down max: $down_y_max, neutral min: $NEU_Y_MIN)"
-    echo "  Y_HIGH = $Y_HIGH  (neutral/up boundary — neutral max: $NEU_Y_MAX, up min: $up_y_min)"
+    echo "  X_LOW  = $X_LOW  (left/center boundary -- left max: $left_x_max, center min: $center_x_min)"
+    echo "  X_HIGH = $X_HIGH  (center/right boundary -- center max: $center_x_max, right min: $right_x_min)"
+    echo "  Y_LOW  = $Y_LOW  (down/neutral boundary -- down max: $down_y_max, neutral min: $NEU_Y_MIN)"
+    echo "  Y_HIGH = $Y_HIGH  (neutral/up boundary -- neutral max: $NEU_Y_MAX, up min: $up_y_min)"
     echo ""
-    echo "$(bold "Neutral zone (with ±${MARGIN} margin):")"
+    echo "$(bold "Neutral zone (with +/-${MARGIN} margin):")"
     echo "  NEUTRAL_X_MIN = $NEU_X_MIN_TH"
     echo "  NEUTRAL_X_MAX = $NEU_X_MAX_TH"
     echo "  NEUTRAL_Y_MIN = $NEU_Y_MIN_TH"
@@ -351,13 +351,13 @@ show_diff() {
                 echo "$(bold "Changes:")"
                 has_diff=true
             fi
-            printf "  %-18s  $(red "%s") → $(green "%s")\n" "$name" "$old" "$new"
+            printf "  %-18s  $(red "%s") -> $(green "%s")\n" "$name" "$old" "$new"
         fi
     done
 
     if ! $has_diff; then
         echo ""
-        echo "$(green "No changes") — config.h already has these values."
+        echo "$(green "No changes") -- config.h already has these values."
         return 1
     fi
     return 0
@@ -387,7 +387,7 @@ offer_apply() {
         echo ""
         print_new_values
         echo ""
-        echo "$(yellow "Warning:") $CONFIG_FILE not found — cannot apply automatically."
+        echo "$(yellow "Warning:") $CONFIG_FILE not found -- cannot apply automatically."
         return
     fi
 
@@ -403,7 +403,7 @@ offer_apply() {
     read -r apply_answer
     if [[ "$apply_answer" =~ ^[Yy]$ ]]; then
         apply_config
-        echo "$(green "Done") — values written to $CONFIG_FILE"
+        echo "$(green "Done") -- values written to $CONFIG_FILE"
 
         echo ""
         echo -n "$(bold "Build and flash firmware now?") [Y/n] "
@@ -508,7 +508,7 @@ draw_monitor() {
     printf '\033[H'
 
     if (( HANDBRAKE_MODE )); then
-        printf "${ANSI_BOLD}Driving Force Shifter — Live Test (HANDBRAKE)${ANSI_RESET}    Y: %-4s\n" "$y"
+        printf "${ANSI_BOLD}Driving Force Shifter -- Live Test (HANDBRAKE)${ANSI_RESET}    Y: %-4s\n" "$y"
         printf "\n"
         if [[ "$gear" == "HB" ]]; then
             printf "    ┌───────────────────────┐\n"
@@ -530,7 +530,7 @@ draw_monitor() {
         return
     fi
 
-    printf "${ANSI_BOLD}Driving Force Shifter — Live Test${ANSI_RESET}             X: %-4s  Y: %-4s  Rev: %s\n" "$x" "$y" "$rev"
+    printf "${ANSI_BOLD}Driving Force Shifter -- Live Test${ANSI_RESET}             X: %-4s  Y: %-4s  Rev: %s\n" "$x" "$y" "$rev"
     printf "\n"
 
     local g1 g2 g3 g4 g5 gN g6r

@@ -130,6 +130,8 @@ The adapter supports two modes, selected during calibration or by setting `HANDB
 
 **Handbrake mode** turns the shifter into a dedicated handbrake — push the stick down to activate, release to deactivate. Outputs a single USB axis (0% or 100%), which is how a real rally/drift handbrake works — it's a fully on/off action, not something you modulate like a brake pedal. This is also what most sim racing games expect for handbrake input. No gear detection occurs in this mode.
 
+Each mode uses a different USB Product ID (shifter = `0x80C3`, handbrake = `0x80C4`), so switching between modes just works — no need to manually clear cached USB devices on Windows. This is handled automatically by the build system.
+
 Tested and confirmed working in Assetto Corsa (via Content Manager).
 
 ### Guided calibration (recommended)

@@ -5,7 +5,9 @@
 
 // Custom USB Settings for Driving Force Shifter Adapter
 #define USB_VID          0x303a
+#ifndef USB_PID
 #define USB_PID          0x80C3
+#endif
 #define USB_MANUFACTURER "Lynetk"
 #define USB_PRODUCT      "Driving Force Shifter Adapter"
 #define USB_SERIAL       "0"
